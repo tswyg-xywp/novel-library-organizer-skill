@@ -64,8 +64,11 @@ scripts/
 |---|---|---|
 | 数据库 | `state.sqlite` / `files` 表 | `library.sqlite` / `books` + `book_locations` |
 | 用途 | 一批下载 → 成品归位 | 已成形的多根书库（G/E/G2）登记与去重 |
-| 去重层 | 作品级 / 内容级 | 字节级硬重复（同 SHA256 多位置） |
-| 相关脚本 | `organize_lite.py`、`compare_texts.py`、`score_work.py` | `multi_root_scan.py`、`crossroot_dedup.py`、`new_batch_ingest.py` |
+| 去重层 | 作品级 / 内容级 | 字节级硬重复（同 SHA256 多位置）+ 内容级软重复 |
+| 相关脚本 | `organize_lite.py`、`compare_texts.py`、`score_work.py` | `multi_root_scan.py`、`crossroot_dedup.py`、`new_batch_ingest.py`、`content_dedup.py` |
+
+内容级去重 `content_dedup.py` 是只读报告工具：找出「同书不同字节 / 同书不同完整度」的软重复（字节级会漏判），
+规范化 hash + 相似度 + 扩展版本检测，模糊组需人工复核，绝不自动删文件。借鉴自 GitHub 同类项目，详见 `references/lessons_from_upstream.md`。
 
 ## 关键原则摘要
 

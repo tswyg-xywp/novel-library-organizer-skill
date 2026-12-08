@@ -48,6 +48,8 @@ description: "用于把数万到十万级下载的小说整理成可长期维护
 
 21. **两套台账不要混用；跨根去重是字节级、不是作品级**。已成形的多根书库（G/E/G2）用第二套台账 `library.sqlite`（`books`/`book_locations`），与单源批次流水线的 `state.sqlite`/`files` 是两回事：`book_locations` 里同 sha256 多位置 = 字节完全相同的硬重复，删前必须逐个重算 SHA256 且 `_待确认` 整组保护；作品级/同书异版的取舍仍走 `compare_texts.py`/`score_work.py`，两者不可互相替代。用户明确划定的 `待确认` 目录保持现状，不因去重而删或降级。新批次入库空间不足时按剩余空间分流到结构一致的另一根并在报告写明，不硬塞。完整规范见 `references/multi_root.md`。
 
+22. **去重分两层，先字节后内容；内容级只读不删**。字节级硬重复（`crossroot_dedup.py`，SHA256 相同）可直接进 plan→verify→delete；内容级软重复（同内容不同字节：重编码/BOM/换行/尾部广告/缺章头尾，或同书不同完整度）走 `content_dedup.py`——它**只读出报告，绝不删文件**，模糊组（默认阈值 0.86，网文开头套路雷同易假阳性，建议 0.90+）必须人工复核，确认后再回到字节级流程删。`extended=YES` 的组是「同书不同完整度」，选内容最全那份保留，这是字节级做不到的内容选优。写台账/做批量改名要带可撤销的 journal（记录前后值、undo 防覆盖后续手改），写前查占用/WAL/integrity 并留备份。借鉴来源与六条并发安全原则见 `references/lessons_from_upstream.md`。
+
 ## 开工前：依赖与边界预检
 
 ```bash
@@ -325,6 +327,7 @@ python scripts/intake_recovered.py --src <补录目录> --library <成品目录>
 | `crossroot_dedup.py` | 跨根字节级去重四段：`plan`（选保留份+`_待确认`保护）/ `verify`（删前重算 SHA256，BLOCK 不删）/ `delete`（批量入回收站+台账同步，断点续跑）/ `stats` |
 | `recyclebin_clear.py` | 清除界面不可见的 `$I/$R`：`scan` 列对+统计 / `rescue` 抢救有价值 `$R` / `clear` 整目录 rmtree（绕开单轮 50 文件保护） |
 | `new_batch_ingest.py` | 新批次入库六段：`scan`→`compare`（批内+台账去重）→`classify`（6 进程）→`place`（同盘 rename/跨盘 copy + 台账 + batch 唯一约束处理）→`delete`（删前硬校验）→`verify` |
+| `content_dedup.py` | **内容级模糊去重（只读报告，绝不删）**：规范化文本 hash + 开头采样 hash + SequenceMatcher≥阈值 + 扩展版本标记；补字节级去重漏掉的「同内容不同字节」与「同书不同完整度」。`--roots TAG=path,... --out --threshold --proc` |
 | `uncat_classifier.py` + `g1_classify3.py` | 增强分类器（网文/文学/工具书/待确认四路 + v3 引擎兜底）；`classify(text,stem)→(cat,conf,ev,kind)`，小说性评分判非小说，现代网文词表 |
 
 从实战复制的脚本带原批次路径常量与词表，用于新批次时先按 `references/workflow.md` 调整，切勿原样直接跑。
@@ -349,6 +352,7 @@ python scripts/intake_recovered.py --src <补录目录> --library <成品目录>
 - `checkpoints.md`：断点续跑、幂等键、增量写、失败分级与批后对账。
 - `evaluations.md`：触发与执行评估用例，改动 skill 后用于回归。
 - `multi_root.md`：**多根书库（G/E/G2）第二套台账**——`library.sqlite`/`books`/`book_locations` 结构、多根扫描登记、跨根字节级硬去重（`_待确认` 保护 + 删前 SHA256 硬校验）、回收站不可见 `$I/$R` 清除与抢救、新批次入库同盘 rename/跨盘 copy/空间分流、四个必记坑。
+- `lessons_from_upstream.md`：**借鉴 GitHub 同类项目**——`content_dedup.py` 内容级模糊去重四层判据与用法（阈值/只读/扩展版本选优）、可撤销 journal 写入与 SQLite 并发安全六原则（借鉴 cwa-organizer）、暂不引入项（OCR/Calibre 元数据）。涉及「同内容不同字节/同书不同版本选优」「可撤销批量改名」「写台账并发安全」时读。
 
 启动任何批次前，先读 `references/principles.md` 与 `references/workflow.md`；
 **涉及多根书库（G/E/G2）、跨根去重、回收站清理、新下载批次入库时必读 `references/multi_root.md`**；**本批次含压缩包时必读 `references/archives.md`**；**出现 `.tmp`/断头文件、或有人主张「这些是乱码/这些重复」时必读 `references/text_integrity.md`**；**出现账实不符、`_recovered` 补录目录、章节碎片时必读 `references/reconciliation.md`**；**要改分类词表/阈值、或有人主张「准确率已经 80% 了」时必读 `references/classifier_tuning.md`**；进入长任务前再读 `references/checkpoints.md` 与 `references/safety.md`。

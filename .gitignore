@@ -1,9 +1,51 @@
+# 系统 / 编辑器
 .DS_Store
 *.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Python 缓存
 __pycache__/
 *.py[cod]
+*.pyo
+*.egg-info/
+
+# 备份 / 旧版本（含本机路径与历史数据，不外发）
 .bak_*/
+.bak/
+*_bak.py
+*.bak
+
+# 本机台账 / 数据 / 清单（含真实路径、可能含个人信息，绝不外发）
 *.sqlite
 *.sqlite-journal
-00_manifest/
+*.db
+*.csv
+*.jsonl
 ledger/
+00_manifest/
+logs/
+checkpoints/
+
+# 凭据 / 个人信息 / 密钥（脱敏：任何名字、手机号、账号信息都不得入库）
+*.pem
+*.key
+*.pfx
+*.p12
+.id_rsa*
+.env
+.env.*
+*token*
+*secret*
+*credential*
+*password*
+netrc
+.netrc
+
+# 归档与临时
+*.log
+*.tmp
+*.part
+*.zip

@@ -79,6 +79,21 @@ scripts/
 
 完整原则与每阶段的断言见 `SKILL.md` 与 `references/principles.md`。
 
+## 隐私与脱敏
+
+本仓库只含通用流程与参数化脚本，**不含任何个人信息、真实姓名、手机号、账号凭据或本机台账数据**。
+仓库里出现的盘符路径（`E:\`、`G:\`、`G2`）和目录名（如版权著作&小说）仅为示例占位，请按自己的环境替换。
+
+`.gitignore` 已默认排除台账数据库（`*.sqlite`/`*.db`）、清单（`*.csv`/`*.jsonl`）、日志、`00_manifest/`、备份目录，以及密钥/凭据/个人信息类文件。提交前请自查：
+
+```bash
+# 推送前扫描敏感信息（有输出即需处理）
+grep -rniE "1[3-9][0-9]{9}|ghp_|github_pat_|password\s*=|BEGIN .*PRIVATE KEY" \
+  --include="*.md" --include="*.py" .
+```
+
+git 提交作者使用 GitHub 的 `noreply` 邮箱，不暴露真实邮箱。
+
 ## 许可
 
 MIT © 2026 tswyg-xywp

@@ -1,0 +1,9 @@
+.DS_Store
+*.DS_Store
+__pycache__/
+*.py[cod]
+.bak_*/
+*.sqlite
+*.sqlite-journal
+00_manifest/
+ledger/
